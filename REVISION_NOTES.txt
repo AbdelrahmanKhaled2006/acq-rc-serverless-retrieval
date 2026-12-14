@@ -1,0 +1,36 @@
+REVISION NOTES — 14 December 2026
+
+This is a cleaned working copy. The uploaded originals were not overwritten.
+
+Changes in this revision:
+1. Removed Noha Magdy and her email from the manuscript author/corresponding-author fields and removed her from the CRediT contribution statement, as instructed. The corresponding author is intentionally left pending; the four authors must designate one and supply that author's institutional email before submission.
+2. Corrected the Table 4 caption so it describes the SciFact results actually shown in that table.
+3. Corrected Table 5: repetitions are 5 (not 6), and strategy configurations are 6 (four strategy families, with HYB-W evaluated at three alpha settings).
+4. Renamed the client-side query-call latency columns in Tables 6 and 7. The recorded db_ms values are measured around the client database call and include network/driver time; they are not server execution time. Server-side EXPLAIN measurements are reported separately. No numeric measurements were changed.
+5. Split Data Availability and Code Availability into separate statements.
+6. Updated the AI-assistance disclosure to reflect Gemini and ChatGPT assistance in manuscript/documentation review; authors must confirm the wording accurately describes their actual use and comply with the selected journal policy.
+7. Updated the bundled README to accurately describe the repository contents and command-line interfaces.
+
+Not changed:
+- No experimental values, raw measurements, SQL logic, controller logic, datasets, or statistical outputs were altered.
+- No Neon runs or new experiments were performed.
+- No raw per-query run logs or separate experiment-configuration archive were present in the supplied ZIP snapshot.
+- References/DOIs have not all been independently verified in this revision.
+- Journal-specific formatting, abstract limits, word limits, and reference style remain pending until a target journal is selected.
+
+Author actions still required before submission:
+- Confirm all four author names, order, affiliations, contributions, and designate one corresponding author with their correct email.
+- Decide whether to include an acknowledgement for the supervisor, with her consent, without listing her as an author unless authorship criteria are met.
+- Verify each reference and DOI against the publisher/Crossref record.
+- Preserve raw run logs/configuration files if they are available from the original environment; do not recreate or estimate them.
+- Select the target journal and apply its current author instructions and double-blind review requirements.
+- Run the required similarity and AI-use checks; no percentage or detector outcome is guaranteed.
+
+
+IP&M submission-preparation update — 14 December 2026
+- Removed the supervisor from the author list and CRediT statement; the manuscript lists the four student authors only.
+- Prepared a reviewer-facing anonymized manuscript, a separate title page, and a draft cover letter for Information Processing & Management.
+- Proposed corresponding author: Abdelrahman Khaled. His email and (if required) telephone remain placeholders because they were not provided.
+- The code URL in the reviewer-facing manuscript is replaced by a placeholder commitment to provide an anonymized repository link. An anonymous repository link still must be created and tested before submission.
+- The journal-specific submission package is not final: all authors must approve the author order, contributions, declarations, originality/exclusive-submission statement, and AI disclosure.
+- No experimental measurements, code logic, or result values were changed; no new Neon experiments were run.

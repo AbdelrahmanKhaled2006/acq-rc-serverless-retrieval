@@ -1,49 +1,99 @@
 # Adaptive Cost–Quality Retrieval Controller (ACQ-RC)
 
-Reproducible code, configuration, and evaluation artifacts for the paper:
-**"Adaptive Hybrid Retrieval in Serverless PostgreSQL: Joint Optimization of Relevance, Tail Latency, and Query Cost"**  
-*Abdelrahman Khaled, Karim Mostafa, Basem Sayyad, Eman Gamal, Noha Magdy\** (Faculty of Computers and Artificial Intelligence, Hurghada University)  
-\*Corresponding author: `noha.magdy.0066@csai.hurghada.edu.eg`
+Reproducibility code and available summary outputs for the manuscript:
+**“Adaptive Hybrid Retrieval in Serverless PostgreSQL: Joint Optimization of Relevance, Tail Latency, and Query Cost.”**
 
-Repository URL: `https://github.com/AbdelrahmanKhaled2006/acq-rc-serverless-retrieval.git`
+## Repository contents
 
-## Repository Contents
+- `01_load_data.py` — downloads a BEIR collection, creates embeddings, and loads the selected PostgreSQL table.
+- `02_run_strategies.py` — runs the retrieval strategies for a table and records measurements.
+- `03_evaluate.py` — evaluates the collected runs and writes evaluation outputs.
+- `04_online_run.py` — runs online/concurrency and idle-gap experiments.
+- `05_ablation.py` — evaluates feature-group ablations.
+- `06_make_outputs.py` — generates summary outputs and the Pareto figure.
+- `common.py` — shared retrieval, feature, and utility functions.
+- `make_filter_ids.py` — creates deterministic synthetic filter identifiers.
+- `selftest.py` — offline smoke test using synthetic data; it does not reproduce database experiments.
+- `results/` — summary CSV outputs and `Figure_1.pdf` included in this archive.
+- `paper/` — manuscript files.
 
-- `01_load_data.py` — Downloads BEIR datasets (`scifact`, `nfcorpus`, `scidocs`, `fiqa`), computes 384-d `all-MiniLM-L6-v2` embeddings, and builds `pgvector` HNSW and `lakebase_bm25` indexes in PostgreSQL.
-- `02_run_strategies.py` — Executes `LEX`, `VEC`, `HYB-RRF`, and `HYB-W` strategies across repetitions, measuring client end-to-end latency, embedding time, network RTT, and server-side `EXPLAIN ANALYZE` execution time.
-- `03_evaluate.py` — Computes NDCG@10, Recall@10, P50/P95/P99 latency, and estimated compute cost, and evaluates `ACQ-RC-Rule`, `ACQ-RC-Learned`, `ACQ-RC-Quality`, and the per-query oracle via 5-fold cross-validation.
-- `04_online_run.py` — Evaluates state-aware vs. state-blind routing under concurrent clients (1, 4, 16) and cold-start suspension after idle gaps.
-- `05_ablation.py` — Runs query-feature group ablations for `ACQ-RC-Learned`.
-- `06_make_outputs.py` — Generates summary tables and Pareto frontier plots (`Figure_1.pdf`).
-- `common.py` — Shared feature extraction, retrieval SQL queries, and utility scoring functions.
-- `make_filter_ids.py` — Generates deterministic synthetic filter labels for selectivity experiments (50%, 10%, 1%).
-- `selftest.py` — Offline smoke test verifying the evaluation pipeline on synthetic data.
-- `requirements.txt` — Python dependencies.
-- `results/` — Reference SciFact summary, Pareto sweep, ablation CSV outputs, and `Figure_1.pdf`.
-- `paper/Adaptive_Hybrid_Retrieval_in_Serverless_PostgreSQL_Final.docx` — Latest manuscript draft included in the submission bundle.
+The archive does **not** contain per-query raw run logs or a separate experiment-configuration archive. Do not describe those materials as deposited in this repository unless they are added in a future release.
 
-## Quick Start
+## Requirements
 
-1. **Install dependencies:**
-   ```bash
-   pip install -r requirements.txt
-   ```
+Install the dependencies:
 
-2. **Configure environment variables:**
-   ```bash
-   export DATABASE_URL="postgresql://<user>:<password>@<host>.neon.tech/neondb?sslmode=require"
-   export CU_SIZE=0.25
-   export PRICE_CU_HOUR=0.106
-   ```
+```bash
+pip install -r requirements.txt
+```
 
-3. **Run offline self-test:**
-   ```bash
-   python selftest.py
-   ```
+Set the database connection and cost assumptions in the environment:
 
-4. **Load dataset and run experiments (example: SciFact):**
-   ```bash
-   python 01_load_data.py --dataset scifact --table docs_scifact
-   python 02_run_strategies.py --dataset scifact --table docs_scifact --reps 5 --out runs_scifact.csv
-   python 03_evaluate.py --runs runs_scifact.csv --dataset scifact --out results/docs_scifact_base
-   ```
+```bash
+export DATABASE_URL="postgresql://<user>:<password>@<host>/<database>?sslmode=require"
+export CU_SIZE=0.25
+export PRICE_CU_HOUR=0.106
+```
+
+Use the database provider's current connection-string format and keep credentials out of source control.
+
+## Offline check
+
+```bash
+python selftest.py
+```
+
+This verifies selected evaluation logic on synthetic data only. It is not evidence that the live PostgreSQL experiments have been rerun.
+
+## Example live workflow
+
+Run commands from the directory containing these scripts.
+
+1. Load SciFact into a table named `docs_scifact`:
+
+```bash
+python 01_load_data.py --dataset scifact --table docs_scifact
+```
+
+2. Run the retrieval strategies. The script accepts `--table`, `--reps`, `--alphas`, `--ef`, `--filter-pct`, `--tag`, and `--seed`; it does not accept `--dataset` or `--out`:
+
+```bash
+python 02_run_strategies.py --table docs_scifact --reps 5 --alphas 0.3 0.5 0.7 --tag base
+```
+
+3. Evaluate the saved run tag. The evaluator accepts `--table` and `--tag` (plus its documented tuning and filter options); it does not accept `--runs`, `--dataset`, or `--out`:
+
+```bash
+python 03_evaluate.py --table docs_scifact --tag base
+```
+
+4. Generate summary outputs:
+
+```bash
+python 06_make_outputs.py --table docs_scifact --tag base
+```
+
+For online tests, ablations, and filtered runs, inspect each script's command-line help before execution:
+
+```bash
+python 04_online_run.py --help
+python 05_ablation.py --help
+python make_filter_ids.py --help
+```
+
+## Reproducibility and interpretation notes
+
+- The live experiment scripts require a configured PostgreSQL database and may incur compute/storage usage.
+- The offline self-test uses synthetic data and must not be presented as a reproduction of reported experimental results.
+- Reported manuscript results should be tied to retained raw run records and exact configuration files. Those records are not included in this archive snapshot.
+- Synthetic filter labels are not equivalent to real-world metadata distributions.
+
+
+## Submission note
+
+The manuscript's corresponding author has not yet been designated. The four authors must confirm the corresponding author and provide that author's correct institutional email before submission. This repository snapshot does not include raw per-query run logs or a separate experiment-configuration archive.
+
+
+## Journal submission preparation
+
+This archive includes a reviewer-facing anonymized manuscript, separate title page, and draft cover letter for Information Processing & Management. Before submission, insert the corresponding author's correct email, create and test an anonymized repository link, and obtain all four authors' approval of author order, CRediT roles, declarations, and the cover-letter statements. The reviewer-facing manuscript intentionally does not expose the public GitHub URL.
