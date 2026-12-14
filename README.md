@@ -2,7 +2,10 @@
 
 Reproducible code, configuration, and evaluation artifacts for the paper:
 **"Adaptive Hybrid Retrieval in Serverless PostgreSQL: Joint Optimization of Relevance, Tail Latency, and Query Cost"**  
-*Noha Magdy, Karim Mostafa, Basem Sayyad, Eman Gamal* (Faculty of Computers and Artificial Intelligence, Hurghada University)
+*Abdelrahman Khaled, Karim Mostafa, Basem Sayyad, Eman Gamal, Noha Magdy\** (Faculty of Computers and Artificial Intelligence, Hurghada University)  
+\*Corresponding author: `noha.magdy.0066@csai.hurghada.edu.eg`
+
+Repository URL: `https://github.com/AbdelrahmanKhaled2006/acq-rc-serverless-retrieval.git`
 
 ## Repository Contents
 
@@ -17,6 +20,7 @@ Reproducible code, configuration, and evaluation artifacts for the paper:
 - `selftest.py` — Offline smoke test verifying the evaluation pipeline on synthetic data.
 - `requirements.txt` — Python dependencies.
 - `results/` — Reference SciFact summary, Pareto sweep, ablation CSV outputs, and `Figure_1.pdf`.
+- `paper/Adaptive_Hybrid_Retrieval_Paper_Ready_For_Submission_v3.docx` — Latest manuscript draft included in the submission bundle.
 
 ## Quick Start
 
