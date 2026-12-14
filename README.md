@@ -20,7 +20,7 @@ Repository URL: `https://github.com/AbdelrahmanKhaled2006/acq-rc-serverless-retr
 - `selftest.py` — Offline smoke test verifying the evaluation pipeline on synthetic data.
 - `requirements.txt` — Python dependencies.
 - `results/` — Reference SciFact summary, Pareto sweep, ablation CSV outputs, and `Figure_1.pdf`.
-- `paper/Adaptive_Hybrid_Retrieval_Paper_Ready_For_Submission_v3.docx` — Latest manuscript draft included in the submission bundle.
+- `paper/Adaptive_Hybrid_Retrieval_in_Serverless_PostgreSQL_Final.docx` — Latest manuscript draft included in the submission bundle.
 
 ## Quick Start
 
