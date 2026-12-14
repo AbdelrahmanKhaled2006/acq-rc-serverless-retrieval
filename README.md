@@ -1,99 +1,229 @@
 # Adaptive Cost–Quality Retrieval Controller (ACQ-RC)
 
-Reproducibility code and available summary outputs for the manuscript:
-**“Adaptive Hybrid Retrieval in Serverless PostgreSQL: Joint Optimization of Relevance, Tail Latency, and Query Cost.”**
+Code and evaluation artifacts for the research project:
 
-## Repository contents
+**Adaptive Hybrid Retrieval in Serverless PostgreSQL: Joint Optimization of Relevance, Tail Latency, and Query Cost**
 
-- `01_load_data.py` — downloads a BEIR collection, creates embeddings, and loads the selected PostgreSQL table.
-- `02_run_strategies.py` — runs the retrieval strategies for a table and records measurements.
-- `03_evaluate.py` — evaluates the collected runs and writes evaluation outputs.
-- `04_online_run.py` — runs online/concurrency and idle-gap experiments.
-- `05_ablation.py` — evaluates feature-group ablations.
-- `06_make_outputs.py` — generates summary outputs and the Pareto figure.
-- `common.py` — shared retrieval, feature, and utility functions.
-- `make_filter_ids.py` — creates deterministic synthetic filter identifiers.
-- `selftest.py` — offline smoke test using synthetic data; it does not reproduce database experiments.
-- `results/` — summary CSV outputs and `Figure_1.pdf` included in this archive.
-- `paper/` — manuscript files.
+## Authors
 
-The archive does **not** contain per-query raw run logs or a separate experiment-configuration archive. Do not describe those materials as deposited in this repository unless they are added in a future release.
+- Abdelrahman Khaled
+- Karim Mostafa
+- Basem Sayyad
+- Eman Gamal
+
+Faculty of Computers and Artificial Intelligence, Hurghada University, Egypt.
+
+## Project Overview
+
+ACQ-RC is an adaptive retrieval controller designed to select among lexical, vector, and hybrid retrieval strategies. The project evaluates retrieval quality, latency, and estimated database compute cost in a PostgreSQL environment.
+
+The implemented retrieval strategies are:
+
+- `LEX` — lexical retrieval.
+- `VEC` — vector retrieval.
+- `HYB_RRF` — hybrid retrieval using Reciprocal Rank Fusion.
+- `HYB_W` — weighted hybrid retrieval, evaluated with configurable alpha values.
+
+The evaluation pipeline also includes rule-based, learned, and quality-oriented controllers, as well as an oracle reference evaluated through cross-validation.
+
+## Repository Structure
+
+| File | Description |
+|---|---|
+| `01_load_data.py` | Downloads a BEIR dataset, prepares document/query/judgment data, creates embeddings, loads documents into PostgreSQL, and creates the required indexes. |
+| `02_run_strategies.py` | Runs the four retrieval strategy families over the queries and records retrieval rankings and latency measurements. |
+| `03_evaluate.py` | Replays recorded runs, computes retrieval and latency metrics, evaluates the controllers using cross-validation, and writes summary and Pareto CSV files. |
+| `04_online_run.py` | Runs selected strategies/controllers against the database under configurable concurrency and idle-gap conditions. |
+| `05_ablation.py` | Performs feature-group ablation for the learned controller. |
+| `06_make_outputs.py` | Generates paper-oriented tables and Pareto-frontier figures from existing result CSV files. |
+| `common.py` | Shared database, retrieval, feature-extraction, and evaluation utilities. |
+| `make_filter_ids.py` | Generates deterministic document IDs for the synthetic filter-selectivity experiments. |
+| `selftest.py` | Runs an offline smoke test of the evaluation pipeline using synthetic data. |
+| `requirements.txt` | Python dependencies. |
+| `Figure_1.pdf` | Figure artifact currently included in the repository. |
+| `docs_scifact_base_summary.csv` | Reference SciFact summary results currently included in the repository. |
+| `docs_scifact_base_pareto.csv` | Reference SciFact Pareto-sweep results currently included in the repository. |
+| `docs_scifact_base_ablation.csv` | Reference SciFact ablation results currently included in the repository. |
+| `Adaptive_Hybrid_Retrieval_in_Serverless_PostgreSQL_Final.docx` | Manuscript file currently included in the repository. |
 
 ## Requirements
 
-Install the dependencies:
+- Python 3.10 or later is recommended.
+- A PostgreSQL database with the required extensions available to the database user:
+  - `vector`
+  - `lakebase_text`
+- A database connection string supplied through the `DATABASE_URL` environment variable.
+
+Install the Python dependencies:
 
 ```bash
 pip install -r requirements.txt
 ```
 
-Set the database connection and cost assumptions in the environment:
+## Configuration
+
+Set the database connection and compute-pricing parameters in your environment.
+
+Linux/macOS:
 
 ```bash
-export DATABASE_URL="postgresql://<user>:<password>@<host>/<database>?sslmode=require"
-export CU_SIZE=0.25
-export PRICE_CU_HOUR=0.106
+export DATABASE_URL="postgresql://USER:PASSWORD@HOST:PORT/DATABASE?sslmode=require"
+export CU_SIZE="0.25"
+export PRICE_CU_HOUR="0.106"
 ```
 
-Use the database provider's current connection-string format and keep credentials out of source control.
+PowerShell:
 
-## Offline check
+```powershell
+$env:DATABASE_URL="postgresql://USER:PASSWORD@HOST:PORT/DATABASE?sslmode=require"
+$env:CU_SIZE="0.25"
+$env:PRICE_CU_HOUR="0.106"
+```
+
+Use the compute size and hourly price that match the environment being evaluated. The values above are example configuration values; they should not be interpreted as a current provider quote.
+
+## Offline Self-Test
+
+The offline smoke test does not require a live database:
 
 ```bash
 python selftest.py
 ```
 
-This verifies selected evaluation logic on synthetic data only. It is not evidence that the live PostgreSQL experiments have been rerun.
+This test checks the evaluation pipeline using synthetic data. It does not reproduce the database-backed experiments or their measurements.
 
-## Example live workflow
+## Experiment Workflow
 
-Run commands from the directory containing these scripts.
+The following commands describe the database-backed workflow. They are provided for reproducibility and are **not required** to inspect the result CSV files already committed to this repository.
 
-1. Load SciFact into a table named `docs_scifact`:
+### 1. Load a BEIR dataset
+
+Example using SciFact:
 
 ```bash
 python 01_load_data.py --dataset scifact --table docs_scifact
 ```
 
-2. Run the retrieval strategies. The script accepts `--table`, `--reps`, `--alphas`, `--ef`, `--filter-pct`, `--tag`, and `--seed`; it does not accept `--dataset` or `--out`:
+The loader downloads the selected BEIR dataset, creates 384-dimensional embeddings using `sentence-transformers/all-MiniLM-L6-v2`, and creates the PostgreSQL table and indexes.
+
+**Important:** the loader executes `DROP TABLE IF EXISTS` for the target table before recreating it. Do not run it against a table containing data you need to preserve. Dataset loading and experiment execution require sufficient database storage.
+
+### 2. Run the retrieval strategies
 
 ```bash
-python 02_run_strategies.py --table docs_scifact --reps 5 --alphas 0.3 0.5 0.7 --tag base
+python 02_run_strategies.py --table docs_scifact --reps 5
 ```
 
-3. Evaluate the saved run tag. The evaluator accepts `--table` and `--tag` (plus its documented tuning and filter options); it does not accept `--runs`, `--dataset`, or `--out`:
+The run file is written automatically to:
+
+```text
+results/docs_scifact_base_runs.csv
+```
+
+To use a different output tag:
 
 ```bash
-python 03_evaluate.py --table docs_scifact --tag base
+python 02_run_strategies.py --table docs_scifact --reps 5 --tag experiment_name
 ```
 
-4. Generate summary outputs:
+The output is then:
+
+```text
+results/docs_scifact_experiment_name_runs.csv
+```
+
+The `--alphas` option controls the alpha values evaluated for `HYB_W`. Its default values are `0.3 0.5 0.7`.
+
+### 3. Evaluate the recorded runs
+
+For the default `base` tag:
+
+```bash
+python 03_evaluate.py --table docs_scifact
+```
+
+For a custom tag:
+
+```bash
+python 03_evaluate.py --table docs_scifact --tag experiment_name
+```
+
+The evaluation script reads the corresponding `results/<table>_<tag>_runs.csv` file and writes:
+
+```text
+results/docs_scifact_base_summary.csv
+results/docs_scifact_base_pareto.csv
+results/controllers_docs_scifact_base.joblib
+```
+
+The script uses five-fold cross-validation by default. The number of folds, random seed, and utility weights can be configured through its command-line options.
+
+### 4. Optional online evaluation
+
+The online runner requires the database-backed dataset and a controller artifact produced by the evaluation step when a controller method is selected.
+
+Example:
+
+```bash
+python 04_online_run.py --table docs_scifact --method HYB_RRF --concurrency 4
+```
+
+Example using the learned controller with state-aware routing:
+
+```bash
+python 04_online_run.py --table docs_scifact --method LEARNED --concurrency 16 --state-aware
+```
+
+The script supports concurrency tests and idle-gap experiments. It writes its measurements under `results/`.
+
+### 5. Optional feature ablation
+
+```bash
+python 05_ablation.py --table docs_scifact --tag base
+```
+
+The ablation output is written to:
+
+```text
+results/docs_scifact_base_ablation.csv
+```
+
+### 6. Generate paper-oriented outputs
+
+After the summary and Pareto CSV files exist:
 
 ```bash
 python 06_make_outputs.py --table docs_scifact --tag base
 ```
 
-For online tests, ablations, and filtered runs, inspect each script's command-line help before execution:
+Generated files are written to `paper_outputs/`, including a table in CSV/Markdown format and a Pareto figure in PDF/PNG format.
 
-```bash
-python 04_online_run.py --help
-python 05_ablation.py --help
-python make_filter_ids.py --help
-```
+## Metrics and Cost Interpretation
 
-## Reproducibility and interpretation notes
+The evaluation code reports retrieval metrics including `NDCG@10` and `Recall@10`, latency percentiles including `P50`, `P95`, and `P99`, and estimated compute cost.
 
-- The live experiment scripts require a configured PostgreSQL database and may incur compute/storage usage.
-- The offline self-test uses synthetic data and must not be presented as a reproduction of reported experimental results.
-- Reported manuscript results should be tied to retained raw run records and exact configuration files. Those records are not included in this archive snapshot.
-- Synthetic filter labels are not equivalent to real-world metadata distributions.
+The cost calculation is an estimate derived from server-side execution time and the configured compute size/hourly price. It is not an actual provider invoice or a direct measurement of billed charges. Client-side latency and server-side execution time are tracked separately in the experiment pipeline.
 
+## Existing Results and Reproduction Notes
 
-## Submission note
+The repository includes selected SciFact summary, Pareto, and ablation CSV files. These committed files can be inspected without loading another dataset or running new database experiments.
 
-The manuscript's corresponding author has not yet been designated. The four authors must confirm the corresponding author and provide that author's correct institutional email before submission. This repository snapshot does not include raw per-query run logs or a separate experiment-configuration archive.
+Full reproduction of database-backed measurements requires access to a compatible PostgreSQL environment, the required extensions, the dataset, and sufficient database storage. Results may vary with database configuration, hardware/service conditions, network conditions, and software versions.
 
+The offline self-test verifies the evaluation pipeline only; it does not independently validate the stored experimental measurements.
 
-## Journal submission preparation
+## Notes on Data and Storage
 
-This archive includes a reviewer-facing anonymized manuscript, separate title page, and draft cover letter for Information Processing & Management. Before submission, insert the corresponding author's correct email, create and test an anonymized repository link, and obtain all four authors' approval of author order, CRediT roles, declarations, and the cover-letter statements. The reviewer-facing manuscript intentionally does not expose the public GitHub URL.
+Dataset loading creates database tables and indexes and may require substantial storage, especially for vector embeddings and indexes. Check available database capacity before running the loader. If the database is at its storage limit, use the already committed result artifacts for inspection and do not rerun data-loading or database-backed experiments until sufficient capacity is available.
+
+## Citation
+
+If you use this code or its artifacts in academic work, please cite the associated manuscript:
+
+> Khaled, A., Mostafa, K., Sayyad, B., & Gamal, E. *Adaptive Hybrid Retrieval in Serverless PostgreSQL: Joint Optimization of Relevance, Tail Latency, and Query Cost.*
+
+Please verify the final bibliographic details and publication status before citing it as a published article.
+
+## Repository
+
+https://github.com/AbdelrahmanKhaled2006/acq-rc-serverless-retrieval
